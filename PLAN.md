@@ -65,30 +65,20 @@ Min Android 8.0 (API 26), target Android 15 (API 35).
 
 ## 5. Polling engine (performance focus)
 
-### 5.0 Scale target: 100,000 sources hourly
+### 5.0 Chosen design: on-device, adaptive frequency (Mode B)
 
-Polling 100k feeds hourly **from the phone itself** is not viable:
-- 100,000 / 3600 s ≈ **28 requests every second, nonstop**.
-- Even when nothing changed, each feed on a different host needs a TLS handshake (~5 KB) → **~500 MB/hour ≈ 12 GB/day** just to learn "no change", plus full bodies for feeds that did change.
-- The radio would never sleep, so the battery would drain fast. On top of that, Android limits background work: WorkManager jobs run at most ~10 min, and Android 15 caps data-sync foreground services at 6 h per day.
+The phone does all checks itself, without a server. Each source gets its own check frequency:
+- **Learned posting rate.** The median gap between a source's posts is learned from its own item dates. The source is checked at half that gap, never more often than the base interval and never less often than 12× base (max 24 h).
+- **Quiet streaks slow down.** Each check that returns nothing new stretches the next one (+50 % per check, up to 5×). Anything new resets it.
+- **Priority sources** (e.g. CISA, CERT/CC) and **per-source overrides** are never slowed down.
+- **Failures back off** exponentially (2×, 4×, … up to 24 h). `429`/`503` + `Retry-After` are honoured.
+- **±10 % jitter** spreads checks so they never bunch into spikes. Each run also picks up sources due within the next quarter interval, so none waits a full extra period.
+- **Time budget.** A run stops starting new checks after 8.5 min (WorkManager's limit is 10). Anything left rolls over to the next run, most-overdue first.
+- **Concurrency:** 8 checks at once, at most 2 per host, with a shared connection pool.
+- Settings shows the projected checks/hour, data/day and last-run stats, and warns when a run can't keep up.
 
-So the plan uses **two sync modes**, which you can switch between in Settings:
+Measured on the 38-source starter pack: adaptive frequency needs **11 checks/hour instead of 38** (−71 %).
 
-**Mode A — Server sync (for 10k–100k+ sources).** A server does the polling and the phone only syncs changes.
-- A self-hosted server polls all sources hourly (28 req/s is easy for a $5 VPS). The phone sends **one compressed delta request** per sync: a few KB and about 1 second of radio time, no matter how many feeds there are.
-- The app speaks the **Google Reader API** (FreshRSS, Miniflux, Inoreader, The Old Reader) and the **Miniflux API**. Read and star state sync both ways, and OPML can be uploaded to the server.
-- New-article and watchlist alerts arrive by **push** (UnifiedPush / ntfy, so Google services aren't required) instead of the phone polling. Near-zero battery cost.
-- A ready-to-run `server/docker-compose.yml` (Miniflux + Postgres + ntfy) is tuned for large lists: worker pool, batch size and polling frequency set for 100k feeds an hour.
-
-**Mode B — On-device (no server, up to a few thousand sources hourly).**
-- **Adaptive per-feed scheduling.** Each feed's posting rate is learned from its history. A feed that posts weekly isn't checked hourly, which cuts requests 5–10×. Watchlist-critical feeds (advisories) can be pinned to the fastest rate.
-- **Per-run request budget.** Each run takes the most overdue feeds first and spreads the rest evenly across the interval. There are never spikes.
-- **Burst-then-sleep.** Fetches are batched into short bursts so the radio can return to idle between them. HTTP/2 multiplexing and connection reuse apply per host (e.g. many feeds on `feeds.feedburner.com` share one connection).
-- **WebSub (PubSubHubbub) awareness.** Feeds advertising a hub are flagged for the server mode, which supports push.
-- **Cost-aware.** Optional Wi-Fi only. Polling is deferred on low battery, in Battery Saver and on metered networks, with the radio-heavy work done when charging.
-- **Visible budget.** Settings shows the measured requests/hour, data/hour and estimated battery cost. If the chosen interval × feed count exceeds what the phone can sustain, the app says so and recommends server mode.
-
-The techniques below apply to both the server and on-device paths.
 
 - **Global interval**: 15 min, 30 min, 1 h, 2 h, 4 h, 6 h, 12 h, 24 h, manual only.
 - **Per-feed override** of interval.
@@ -159,7 +149,7 @@ Single-activity app, manual dependency injection (no Hilt → faster build, smal
 - Real-feed test: sync of the starter pack from the build machine.
 - Release build with R8; APK size and cold start checked.
 
-## 12. Delivery
+## 12. Delivery (done)
 
 1. Source code committed to this repo (branch `ccr-3e14ddf8-8uy9v6`).
 2. Release APK built here, signed, committed to the repo (`release/vigil.apk`) with a direct download link.

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="unread" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_unread">
+        <intent android:action="com.vigil.reader.UNREAD" android:targetPackage="com.vigil.reader" android:targetClass="com.vigil.reader.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="watch" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_watch">
+        <intent android:action="com.vigil.reader.WATCH" android:targetPackage="com.vigil.reader" android:targetClass="com.vigil.reader.MainActivity" />
+    </shortcut>
+</shortcuts>

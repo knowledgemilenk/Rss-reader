@@ -1,0 +1,7 @@
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
+-dontwarn org.jspecify.annotations.**
+-dontwarn javax.annotation.**
+-dontwarn org.xmlpull.v1.**
+-keep class org.xmlpull.v1.** { *; }

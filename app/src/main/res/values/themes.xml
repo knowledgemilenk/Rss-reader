@@ -1,0 +1,9 @@
+<resources>
+    <color name="brand_bg">#0B3D3B</color>
+    <color name="brand_fg">#6FDBD3</color>
+    <style name="Theme.Vigil" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Vigil</string>
+    <string name="shortcut_unread">Unread</string>
+    <string name="shortcut_watch">Watchlist</string>
+</resources>
